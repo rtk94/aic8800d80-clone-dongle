@@ -7,6 +7,22 @@ All notable changes to this repository. Upstream's own changes are in its histor
 
 ### Synced with upstream
 
+- Merged upstream `main` at `139780f` (2026-12-12). Upstream has now taken the installer,
+  rule, uninstaller and diagnostic-masking work from its PRs #128 to #130, and added
+  to it: `uninstall.sh` refreshes the initramfs of all kernels and fails when that
+  does not work (the uninstall half of
+  [#32](https://github.com/rtk94/aic8800d80-clone-dongle/issues/32); `install.sh` still
+  refreshes only the running kernel's). Driver changes include bounded RX frames while the firmware loads
+  ([#176](https://github.com/shenmintao/aic8800d80/pull/176)), firmware paths resolved from
+  kernel workers ([#174](https://github.com/shenmintao/aic8800d80/pull/174)), a
+  `request_firmware()` fallback ([#150](https://github.com/shenmintao/aic8800d80/pull/150)),
+  STA mode in `dump_station` ([#164](https://github.com/shenmintao/aic8800d80/pull/164)),
+  the a69c vendor ID for the Bluetooth ZLP quirk, an eject rule for `a69c:5730`
+  ([#163](https://github.com/shenmintao/aic8800d80/pull/163)), and `.module-common.o`
+  removal in `make clean`. Conflicts were in `install.sh` and the installer tests, where
+  this repository's `DESTDIR` test mode and masked verification output were kept. In
+  `uninstall.sh` upstream's version was taken and this repository's `/sbin` PATH
+  fix re-added. Compile- and unit-tested only, not run on hardware.
 - Merged upstream `main` at `341ac7e` (2026-11-09) without conflicts. It brings an eject
   rule for the BrosTrend AX900 + BT 5.4 in mass-storage mode (`a69c:5732`, upstream
   [#135](https://github.com/shenmintao/aic8800d80/pull/135)), the Linux 7.4 cfg80211 key

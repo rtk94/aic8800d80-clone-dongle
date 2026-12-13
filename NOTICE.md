@@ -34,6 +34,7 @@ else is someone else's work, credited below.
    parts of this repository's installer and udev fixes in its own PR
    [#131](https://github.com/shenmintao/aic8800d80/pull/131).
 7. On 2026-11-09 upstream `main` at `341ac7e` was merged.
+8. On 2026-12-12 upstream `main` at `139780f` was merged.
 
 ## Where each part comes from
 
@@ -62,7 +63,7 @@ commands is in [docs/mode-switch.md](docs/mode-switch.md).
 ## Credits
 
 Upstream maintainer: **Shen Mintao**. Authors of non-merge commits in upstream's history
-up to `341ac7e`, by area:
+up to `341ac7e` (later contributors are in upstream's history), by area:
 
 - Driver: Shen Mintao, vorasilp, nomdetom, Lucas Kawatoko (the Linux 6.12.101
   `set_monitor_channel` fix), MastaG (Linux 7.3 and 7.4 cfg80211 changes), YaQia,
@@ -83,7 +84,7 @@ olamellberg's reverse engineering of the Windows driver
 
 ## What this repository adds
 
-All changes are on top of upstream `main` at `341ac7e`. Details and commits are in
+All changes are on top of upstream `main` at `139780f`. Details and commits are in
 [CHANGELOG.md](CHANGELOG.md).
 
 - **Fixes to upstream's scripts and rules**: the installer test-builds the driver

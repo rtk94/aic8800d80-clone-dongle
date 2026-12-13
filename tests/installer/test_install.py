@@ -32,6 +32,8 @@ class InstallerTests(unittest.TestCase):
         names = ["run_logged", "cleanup_on_error", "firmware_path_owner", name]
         if name == "main" and re.search(r"(?m)^preflight_build\(\)", SOURCE):
             names.insert(-1, "preflight_build")
+        if name == "install_kernel_headers" and re.search(r"(?m)^kernel_headers_metapackages\(\)", SOURCE):
+            names.insert(-1, "kernel_headers_metapackages")
         functions = []
         for function in names:
             match = re.search(r"(?ms)^" + function + r"\(\) \{.*?^\}", SOURCE)
@@ -40,6 +42,11 @@ class InstallerTests(unittest.TestCase):
         script = "\n".join(functions)
         script = script.replace("/lib/firmware", str(self.firmware))
         script = script.replace("/sys/firmware/efi", str(self.root / "efi"))
+        script = script.replace("/sys/bus/usb/devices", str(self.root / "usb"))
+        # Keep the udev rules directories inside the temporary root too.
+        script = script.replace("/etc/udev/rules.d", str(self.root / "etc/udev/rules.d"))
+        script = script.replace("/usr/lib/udev/rules.d", str(self.root / "usr/lib/udev/rules.d"))
+        script = re.sub(r"(?<![\w/])/lib/udev/rules\.d", str(self.root / "lib/udev/rules.d"), script)
         setup = f"""
 {SHELL_OPTIONS}
 SCRIPT_DIR={shlex.quote(str(self.root))}
@@ -49,6 +56,7 @@ SRC_DIR="$SCRIPT_DIR/installed-source"
 TMPDIR="$SCRIPT_DIR/tmp"
 export TMPDIR
 mkdir -p "$TMPDIR"
+FW_BACKUP_ROOT="$SCRIPT_DIR/backups"
 DRV_NAME=aic8800
 DRV_VERSION=1.0.0
 MODULE_NAME=aic8800_fdrv
@@ -71,6 +79,18 @@ cleanup_legacy_bluetooth_config() {{ echo LEGACY_CLEANUP; }}
             ["bash", "-c", setup + script + "\ntrap cleanup_on_error ERR\n" + stubs + "\n" + name + after],
             input="", text=True, capture_output=True, timeout=15,
         )
+
+    def test_zlp_target_matches_both_firmware_vids(self):
+        device = self.root / "usb" / "1-1"
+        device.mkdir(parents=True)
+        for vid, pid, expected in (("368b", "8d81", True), ("a69c", "8d81", True),
+                                   ("a69c", "8d80", False), ("a69c", "8d83", False),
+                                   ("1234", "8d81", False)):
+            with self.subTest(vid=vid, pid=pid):
+                (device / "idVendor").write_text(vid + "\n")
+                (device / "idProduct").write_text(pid + "\n")
+                result = self.run_installer_function("aic_zlp_target_present")
+                self.assertEqual(result.returncode == 0, expected, result.stdout + result.stderr)
 
     def test_verification_reaches_final_instructions(self):
         for count in (0, 1, 3):
@@ -211,6 +231,16 @@ install_via_dkms() {
         self.assertIn("Test build failed", result.stdout)
         self.assertIn("MAKE", (self.root / "events").read_text())
         self.assertEqual((self.root / "drivers/aic8800/source.c").read_bytes(), b"source")
+
+    def test_missing_dkms_conf_stops_before_any_change(self):
+        result = self.run_installer_function("require_dkms_conf")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("dkms.conf not found", result.stdout)
+
+    def test_shipped_dkms_conf_is_accepted(self):
+        (self.root / "dkms.conf").write_text("PACKAGE_NAME=aic8800\n", encoding="utf-8")
+        result = self.run_installer_function("require_dkms_conf")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_preflight_copy_failure_preserves_installation(self):
         stubs = self.prepare_preflight() + "\ncp() { return 18; }\n"
