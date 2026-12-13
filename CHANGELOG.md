@@ -54,6 +54,10 @@ All notable changes to this repository. Upstream's own changes are in its histor
 
 ### Fixed
 
+- `install.sh` compares installed and shipped firmware with `find` and `sha256sum`
+  instead of `diff`, so systems without diffutils no longer back up identical firmware
+  on every reinstall.
+  [#49](https://github.com/rtk94/aic8800d80-clone-dongle/issues/49)
 - `install.sh` keeps at most three firmware backups of its own. Its backups are now
   named `/var/backups/aic8800-firmware-install-<date>/`; after making one it removes
   all but the two newest older ones with that name, and prints where the backup is and

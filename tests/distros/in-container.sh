@@ -97,15 +97,9 @@ log "install: ok"
 ./install.sh < /dev/null > "$out/install2.log" 2>&1
 rc=$?
 [ "$rc" = 0 ] || fail "second install.sh exited $rc (see install2.log)"
-# Firmware identical to fw/ is replaced without a backup. install.sh compares
-# with diff; where diff is not installed it backs the firmware up instead.
-if command -v diff > /dev/null; then
-    ls -d /var/backups/aic8800-firmware-* > /dev/null 2>&1 && fail "second install backed up identical firmware"
-    log "reinstall: ok (identical firmware not backed up)"
-else
-    ls -d /var/backups/aic8800-firmware-* > /dev/null 2>&1 || fail "second install did not back up the firmware (diff not installed)"
-    log "reinstall: ok (diff not installed, firmware backed up)"
-fi
+# Firmware identical to fw/ is replaced without a backup, whether or not diff is installed.
+ls -d /var/backups/aic8800-firmware-* > /dev/null 2>&1 && fail "second install backed up identical firmware"
+log "reinstall: ok (identical firmware not backed up)"
 # Firmware that differs from fw/ is moved to a backup.
 touch /lib/firmware/aic8800D80/local-change.bin
 ./install.sh < /dev/null > "$out/install3.log" 2>&1

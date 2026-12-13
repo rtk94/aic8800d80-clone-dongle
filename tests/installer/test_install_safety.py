@@ -221,6 +221,30 @@ class FirmwareTests(SafetyTestCase):
         # Replaced in place, not copied into a nested directory.
         self.assertFalse((installed.parent / "aic8800D80").exists())
 
+    def test_identical_firmware_is_not_backed_up_when_diff_is_missing(self):
+        # Issue #49: some systems (the openSUSE Tumbleweed image) have no diffutils.
+        installed = self._install_matching_firmware()
+        self.box.stub("diff", "exit 127")
+        self.assertOk(self.box.run_function("install_firmware"))
+        self.assertFalse((self.box.root / "var/backups").exists())
+        self.assertEqual(installed.read_text(), "new")
+
+    def test_changed_firmware_is_backed_up_when_diff_is_missing(self):
+        installed = self._install_matching_firmware()
+        installed.write_text("edited by hand")
+        self.box.stub("diff", "exit 127")
+        self.assertOk(self.box.run_function("install_firmware"))
+        backups = list((self.box.root / "var/backups").glob("aic8800-firmware-*/aic8800D80/new.bin"))
+        self.assertEqual([b.read_text() for b in backups], ["edited by hand"])
+
+    def test_extra_file_is_backed_up_when_diff_is_missing(self):
+        installed = self._install_matching_firmware()
+        (installed.parent / "extra.bin").write_text("x")
+        self.box.stub("diff", "exit 127")
+        self.assertOk(self.box.run_function("install_firmware"))
+        backups = list((self.box.root / "var/backups").glob("aic8800-firmware-*/aic8800D80/extra.bin"))
+        self.assertEqual(len(backups), 1)
+
     def test_changed_firmware_is_still_backed_up(self):
         installed = self._install_matching_firmware()
         installed.write_text("edited by hand")
