@@ -34,6 +34,12 @@ sanitize_output() {
         -e 's/((addr|add)[=:] ?)([0-9A-Fa-f]{1,2} ){5}[0-9A-Fa-f]{1,2}($|[^0-9A-Fa-f])/\1<MAC>\4/g'
         -e 's/(Serial(Number)?[=: ]+)[^ ,]+/\1<SERIAL>/g'
         -e 's#/home/[^/[:space:]]+#/home/<user>#g'
+        # IPv6: full, "::"-compressed and IPv4-mapped forms, including link-local (fe80::).
+        # Needs "::" or eight groups, so times (12:34:56) and USB paths (3-1:1.0) stay. The loop
+        # handles addresses separated by a single space.
+        -e ':v6'
+        -e 's/(^|[^0-9A-Za-z:])(([0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4}){0,6}::([0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4}){0,6})?|::[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{1,4}){0,6})(\.[0-9]{1,3}){0,3}($|[^0-9A-Za-z:])/\1<IPv6>\9/'
+        -e 't v6'
         # A dotted quad right after a letter is a version (rwnx v6.4.3.0, firmware v6.9.1.1), not an address.
         -e 's/(^|[^0-9.A-Za-z])([0-9]{1,3}\.){3}[0-9]{1,3}($|[^0-9.])/\1<IP>\3/g'
     )
