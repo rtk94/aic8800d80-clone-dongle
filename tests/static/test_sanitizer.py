@@ -120,6 +120,41 @@ class SanitizerTests(unittest.TestCase):
                 for leaked in ("203.0.113.5", "192.0.2.10", "02:00:00:aa:bb:cc", "0123456789ab"):
                     self.assertNotIn(leaked, out)
 
+    def test_masks_ipv6_addresses(self):
+        # Documentation prefix 2001:db8::/32 (RFC 3849); fe80:: is link-local.
+        cases = {
+            "inet6 2001:db8:85a3::8a2e:370:7334/64 scope global": "inet6 <IPv6>/64 scope global",
+            "inet6 fe80::1c2d:3eff:fe4f:5a6b/64 scope link": "inet6 <IPv6>/64 scope link",
+            "inet6 2001:0db8:0000:0000:0000:ff00:0042:8329": "inet6 <IPv6>",
+            "listening on [2001:db8::1]:443": "listening on [<IPv6>]:443",
+            "peer ::ffff:192.0.2.1 connected": "peer <IPv6> connected",
+            "gateway fe80::1%wlan0 metric 600": "gateway <IPv6>%wlan0 metric 600",
+            # Two addresses separated by one space, and one at the end of a sentence.
+            "from 2001:db8::1 2001:db8::2 and fe80::5.": "from <IPv6> <IPv6> and <IPv6>.",
+        }
+        self.assert_sanitized(cases)
+        firewall = ("IN=wlan0 OUT= MAC=02:00:00:aa:bb:cc:02:00:00:dd:ee:ff:86:dd "
+                    "SRC=2001:0db8:0000:0000:0000:0000:0000:0005 DST=ff02:0000:0000:0000:0000:0000:0000:00fb "
+                    "LEN=73 TC=0 HOPLIMIT=255 FLOWLBL=0 PROTO=UDP SPT=5353 DPT=5353")
+        for script in SCRIPTS:
+            with self.subTest(script=script.name):
+                out = sanitize(firewall + "\n", source=script)
+                self.assertIn("SRC=<IPv6> DST=<IPv6>", out)
+                self.assertNotIn("2001", out)
+
+    def test_keeps_things_that_only_look_like_ipv6(self):
+        for line in (
+            "[   12.345678] wlan0: associated",
+            "usb 3-1:1.0: ZLP quirk bound",
+            "sr 2:0:0:0: [sr0] Attached scsi CD-ROM",
+            "RSP: 0018:ffffb2c3c0f3bd10 EFLAGS: 00010246",
+            "started at 12:34:56 UTC",
+            "std::vector and Cache::add",
+        ):
+            for script in SCRIPTS:
+                with self.subTest(script=script.name, line=line):
+                    self.assertEqual(sanitize(line + "\n", source=script).strip(), line)
+
     def test_raw_mode_disables_masking(self):
         line = "BD Address: 02:00:00:00:00:01"
         self.assertEqual(sanitize(line + "\n", raw=True).strip(), line)

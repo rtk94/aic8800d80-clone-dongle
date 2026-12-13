@@ -58,6 +58,10 @@ All notable changes to this repository. Upstream's own changes are in its histor
   instead of `diff`, so systems without diffutils no longer back up identical firmware
   on every reinstall.
   [#49](https://github.com/rtk94/aic8800d80-clone-dongle/issues/49)
+- The diagnostic scripts' output filter also masks IPv6 addresses (global and link-local,
+  including `fe80::` and the forms in firewall log lines), so they no longer reach pasted
+  reports. Times and USB paths are unaffected.
+  [#46](https://github.com/rtk94/aic8800d80-clone-dongle/issues/46)
 - `install.sh` keeps at most three firmware backups of its own. Its backups are now
   named `/var/backups/aic8800-firmware-install-<date>/`; after making one it removes
   all but the two newest older ones with that name, and prints where the backup is and
