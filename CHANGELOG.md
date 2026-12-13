@@ -54,6 +54,10 @@ All notable changes to this repository. Upstream's own changes are in its histor
 
 ### Fixed
 
+- `install.sh` compares installed and shipped firmware with `find` and `sha256sum`
+  instead of `diff`, so systems without diffutils no longer back up identical firmware
+  on every reinstall.
+  [#49](https://github.com/rtk94/aic8800d80-clone-dongle/issues/49)
 - The diagnostic scripts' output filter also masks IPv6 addresses (global and link-local,
   including `fe80::` and the forms in firewall log lines), so they no longer reach pasted
   reports. Times and USB paths are unaffected.

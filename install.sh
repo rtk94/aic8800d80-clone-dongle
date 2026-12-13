@@ -474,8 +474,23 @@ firmware_path_owner() {
 # True if the installed firmware directory $1 holds exactly the files of the
 # shipped directory $2. If diff is missing, or anything differs, it is false and
 # the caller keeps a backup.
+# Names, types and contents of a firmware directory, from tools in coreutils
+# and findutils (diff is missing on some minimal systems). Fails if either tool does.
+firmware_manifest() {
+    (
+        set -o pipefail
+        cd "$1" || exit 1
+        find . -printf '%p %y %l\n' | LC_ALL=C sort
+        find . -type f -exec sha256sum {} + | LC_ALL=C sort -k2
+    )
+}
+
 firmware_matches_shipped() {
-    [ -d "$1" ] && [ -d "$2" ] && diff -rq "$1" "$2" > /dev/null 2>&1
+    [ -d "$1" ] && [ -d "$2" ] || return 1
+    local installed shipped
+    installed=$(firmware_manifest "$1" 2> /dev/null) || return 1
+    shipped=$(firmware_manifest "$2" 2> /dev/null) || return 1
+    [ "$installed" = "$shipped" ]
 }
 
 install_firmware() {
